@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>Besties Companion</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#today" aria-label="Besties Companion home">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span>Besties</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a class="nav-link active" href="#today">Today</a>
+      <a class="nav-link" href="#tools">Tools</a>
+      <a class="nav-link" href="#community">Community</a>
+    </nav>
+    <button class="icon-button" id="chatToggle" aria-label="Open chat" aria-expanded="false">
+      <span class="chat-icon" aria-hidden="true"></span>
+    </button>
+  </header>
+
+  <main>
+    <section class="hero" id="today">
+      <div class="hero-copy">
+        <p class="eyebrow">Your safe pace</p>
+        <h1>When fear limits<br>your life</h1>
+        <p>Small steps count. Choose one gentle action for today.</p>
+        <button class="primary-button" id="checkInButton">Start a check-in</button>
+      </div>
+      <div class="hero-image" role="img" aria-label="A woman enjoying a quiet moment outside">
+        <img src="/media/ca73877f-095c-4984-bcad-be9fd69d8d91.png" alt="">
+      </div>
+    </section>
+
+    <section class="section" id="tools">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Support for this moment</p>
+          <h2>What do you need right now?</h2>
+        </div>
+      </div>
+      <div class="tool-grid">
+        <button class="tool-card" data-tool="breathe">
+          <span class="tool-number">01</span>
+          <span class="tool-icon breathe-icon" aria-hidden="true"></span>
+          <strong>Slow my breathing</strong>
+          <span>Take 60 quiet seconds</span>
+        </button>
+        <button class="tool-card" data-tool="ground">
+          <span class="tool-number">02</span>
+          <span class="tool-icon ground-icon" aria-hidden="true"></span>
+          <strong>Ground in the present</strong>
+          <span>Use the 5-4-3-2-1 exercise</span>
+        </button>
+        <button class="tool-card" data-tool="step">
+          <span class="tool-number">03</span>
+          <span class="tool-icon step-icon" aria-hidden="true"></span>
+          <strong>Plan a small step</strong>
+          <span>Make an achievable goal</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="community" id="community">
+      <div>
+        <p class="eyebrow">Community</p>
+        <h2>You don't have to face it alone.</h2>
+        <p>Open the companion chat for a calm, temporary conversation. Messages are not stored by this app.</p>
+      </div>
+      <button class="secondary-button" id="communityChat">Open community chat</button>
+    </section>
+  </main>
+
+  <aside class="chat-panel" id="chatPanel" aria-label="Community chat" aria-hidden="true">
+    <header class="chat-header">
+      <div>
+        <p class="eyebrow">Temporary chat</p>
+        <h2>Community</h2>
+      </div>
+      <button class="icon-button close-button" id="chatClose" aria-label="Close chat">×</button>
+    </header>
+    <p class="privacy-note">Messages leave when you leave this page. Please don't share identifying or sensitive information.</p>
+    <div class="messages" id="messages" aria-live="polite"></div>
+    <form class="chat-form" id="chatForm">
+      <label class="sr-only" for="chatInput">Message</label>
+      <input id="chatInput" maxlength="500" autocomplete="off" placeholder="Type a gentle message…">
+      <button type="submit" aria-label="Send message">Send</button>
+    </form>
+  </aside>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="icon-button modal-close" id="modalClose" aria-label="Close">×</button>
+      <p class="eyebrow" id="modalEyebrow">Check-in</p>
+      <h2 id="modalTitle">How are you feeling?</h2>
+      <div id="modalContent"></div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
