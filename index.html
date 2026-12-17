@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Socket.IO Chat Architecture</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #667085;
+      --line: #aeb8ca;
+      --blue: #dbeafe;
+      --blue-border: #77a7dc;
+      --purple: #ede9fe;
+      --purple-border: #9a87d4;
+      --green: #dcfce7;
+      --green-border: #75b98a;
+      --amber: #fef3c7;
+      --amber-border: #d5ad54;
+      --surface: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(219, 234, 254, 0.75), transparent 24rem),
+        radial-gradient(circle at 90% 90%, rgba(237, 233, 254, 0.8), transparent 22rem),
+        #f6f8fc;
+      padding: 32px;
+    }
+
+    .diagram {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e5e9f2;
+      border-radius: 20px;
+      box-shadow: 0 18px 50px rgba(43, 52, 76, 0.10);
+      padding: 28px 32px 32px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+    }
+
+    .canvas {
+      display: grid;
+      grid-template-columns: 220px 64px 260px 64px 220px;
+      grid-template-rows: 170px 42px 170px;
+      align-items: center;
+      justify-content: center;
+      min-height: 430px;
+    }
+
+    .box {
+      position: relative;
+      height: 170px;
+      border: 2px solid;
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 18px;
+      box-shadow: 0 8px 18px rgba(37, 45, 68, 0.07);
+    }
+
+    .box.blue { border-color: var(--blue-border); background: linear-gradient(145deg, #fff 60%, var(--blue)); }
+    .box.purple { border-color: var(--purple-border); background: linear-gradient(145deg, #fff 60%, var(--purple)); }
+    .box.green { border-color: var(--green-border); background: linear-gradient(145deg, #fff 60%, var(--green)); }
+    .box.amber { border-color: var(--amber-border); background: linear-gradient(145deg, #fff 60%, var(--amber)); }
+
+    .box-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid rgba(100, 116, 139, 0.20);
+      font-size: 14px;
+    }
+
+    .items {
+      display: grid;
+      gap: 7px;
+      color: #536076;
+      font-size: 12.5px;
+      line-height: 1.25;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .item::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.55;
+      flex: 0 0 auto;
+    }
+
+    .client-a { grid-column: 1; grid-row: 1; }
+    .client-b { grid-column: 1; grid-row: 3; }
+    .server { grid-column: 3; grid-row: 1 / span 3; height: 382px; align-self: center; }
+    .broadcast { grid-column: 5; grid-row: 1 / span 3; height: 382px; align-self: center; }
+
+    .arrow {
+      position: relative;
+      height: 2px;
+      background: var(--line);
+      align-self: center;
+    }
+
+    .arrow::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: -5px;
+      width: 10px;
+      height: 10px;
+      border-top: 2px solid var(--line);
+      border-right: 2px solid var(--line);
+      transform: rotate(45deg);
+    }
+
+    .arrow-left-1 { grid-column: 2; grid-row: 1; }
+    .arrow-left-2 { grid-column: 2; grid-row: 3; transform: rotate(180deg); }
+    .arrow-right-1 { grid-column: 4; grid-row: 1; }
+    .arrow-right-2 { grid-column: 4; grid-row: 3; }
+
+    .label {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #dde3ec;
+      color: #64748b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      padding: 4px 7px;
+    }
+
+    .arrow-left-1 .label { bottom: -24px; }
+    .arrow-left-2 .label { bottom: -24px; transform: translateX(-50%) rotate(180deg); }
+    .arrow-right-1 .label { bottom: -24px; }
+    .arrow-right-2 .label { bottom: -24px; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 28px 1fr 28px 1fr;
+      align-items: center;
+      margin-top: 18px;
+      border-top: 1px solid #edf0f5;
+      padding-top: 18px;
+    }
+
+    .phase {
+      text-align: center;
+      border: 1px solid #e2e7ef;
+      border-radius: 10px;
+      background: #fafbfc;
+      padding: 10px 12px;
+      color: #59657a;
+      font-size: 12.5px;
+    }
+
+    .phase strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .flow-arrow {
+      color: #98a4b7;
+      text-align: center;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    @media (max-width: 900px) {
+      body { padding: 16px; }
+      .diagram { padding: 22px 16px; }
+      .canvas {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 32px auto 32px auto;
+        gap: 0;
+      }
+      .client-a { grid-column: 1; grid-row: 1; }
+      .arrow-left-1 { grid-column: 1; grid-row: 2; width: 2px; height: 32px; justify-self: center; transform: rotate(90deg); }
+      .server { grid-column: 1; grid-row: 3; height: 170px; }
+      .arrow-right-1 { grid-column: 1; grid-row: 4; width: 2px; height: 32px; justify-self: center; transform: rotate(90deg); }
+      .broadcast { grid-column: 1; grid-row: 5; height: 170px; }
+      .client-b, .arrow-left-2, .arrow-right-2 { display: none; }
+      .arrow-left-1 .label, .arrow-right-1 .label { bottom: 6px; }
+      .flow { grid-template-columns: 1fr; gap: 8px; }
+      .flow-arrow { transform: rotate(90deg); }
+    }
+  </style>
+</head>
+<body>
+  <main class="diagram" aria-label="Socket.IO chat application architecture diagram">
+    <header>
+      <div>
+        <h1>Real-time Chat Architecture</h1>
+        <p class="subtitle">Socket.IO message flow from browser clients to all connected participants</p>
+      </div>
+      <div class="badge">SYSTEM FLOW</div>
+    </header>
+
+    <section class="canvas" aria-label="Architecture components">
+      <article class="box blue client-a">
+        <div class="box-title"><span class="icon">A</span>Browser Client A</div>
+        <div class="items">
+          <div class="item">index.html</div>
+          <div class="item">Message input form</div>
+          <div class="item">Socket.IO client</div>
+          <div class="item">Live message list</div>
+        </div>
+      </article>
+
+      <div class="arrow arrow-left-1"><span class="label">emit("chat message")</span></div>
+      <div class="arrow arrow-left-2"><span class="label">on("chat message")</span></div>
+
+      <article class="box purple server">
+        <div class="box-title"><span class="icon">S</span>Socket.IO Server</div>
+        <div class="items">
+          <div class="item">Node.js HTTP server</div>
+          <div class="item">Socket.IO instance</div>
+          <div class="item">Connection manager</div>
+          <div class="item">Event listener</div>
+          <div class="item">Chat relay</div>
+        </div>
+      </article>
+
+      <div class="arrow arrow-right-1"><span class="label">on("chat message")</span></div>
+      <div class="arrow arrow-right-2"><span class="label">broadcast</span></div>
+
+      <article class="box green broadcast">
+        <div class="box-title"><span class="icon">B</span>Connected Clients</div>
+        <div class="items">
+          <div class="item">Receive event payload</div>
+          <div class="item">Create list item</div>
+          <div class="item">Append to message list</div>
+          <div class="item">Auto-scroll to latest</div>
+        </div>
+      </article>
+
+      <article class="box amber client-b">
+        <div class="box-title"><span class="icon">B</span>Browser Client B</div>
+        <div class="items">
+          <div class="item">Connected browser session</div>
+          <div class="item">Independent Socket.IO link</div>
+          <div class="item">Receive shared messages</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="flow" aria-label="Message lifecycle">
+      <div class="phase"><strong>1. Compose</strong>User submits the input form</div>
+      <div class="flow-arrow">→</div>
+      <div class="phase"><strong>2. Emit</strong>Client sends chat message event</div>
+      <div class="flow-arrow">→</div>
+      <div class="phase"><strong>3. Broadcast</strong>Server relays event to clients</div>
+    </section>
+  </main>
+</body>
+</html>
+
